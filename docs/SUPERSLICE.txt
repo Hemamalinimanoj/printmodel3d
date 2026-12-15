@@ -1,0 +1,27 @@
+SUPERSLICE INTEGRATION (replaces the local Bambu Studio CLI; no xvfb / AppImage needed on the VPS)
+
+1) Create an account at https://app.superslice.co -> Keys -> create an API key with the  slices:write  scope.
+   Free plan = 50 slices/month, Starter 1,500/month.
+
+2) Run the server with the key:
+   SUPERSLICE_API_KEY=sk_live_xxx ALLOW_ORIGIN=https://yoursite.com pm2 start server.js --name printquick
+   (If SUPERSLICE_API_KEY is NOT set, it falls back to the old local Bambu Studio CLI.)
+
+3) Preset names must match Superslice's catalogue EXACTLY. Check them once:
+   curl -H "Authorization: Bearer $SUPERSLICE_API_KEY" https://api.superslice.co/v1/engines
+   then  /v1/engines/{release}/printers | processes | filaments | plate-types
+   If a name differs, set it with env vars (defaults in brackets):
+   SUPERSLICE_PRINTER  [Bambu Lab P1S 0.4 nozzle]
+   SUPERSLICE_PROCESS  [0.20mm Standard @BBL X1C]
+   SUPERSLICE_PLATE    [Textured PEI Plate]
+   SS_FIL_PLA [Bambu PLA Basic @BBL P1S 0.4 nozzle]   SS_FIL_PETG [Bambu PETG Basic @BBL X1C]
+   SS_FIL_ABS [Bambu ABS @BBL P1S 0.4 nozzle]         SS_FIL_TPU [Bambu TPU 95A @BBL P1S 0.4 nozzle]
+   SUPERSLICE_SLICER [bambu-studio]   (also: orca-slicer, prusa-slicer, creality-print, elegoo-slicer)
+
+4) Test:
+   curl -F file=@Twisted_Vase_Basic.stl -F layer=0.20 -F infill=15 -F mat=PLA http://localhost:3000/slice
+   -> {"ok":true,"secs":...,"grams":...,"source":"superslice"}   (compare with Bambu Studio: 5h35m / 368.55 g)
+
+How it works: server.js uploads the STL to POST https://api.superslice.co/v1/slices (Bearer key), sends layer height +
+infill as overrides (layer_height, sparse_infill_density), polls GET /v1/slices/{id} until succeeded, and returns
+print_time_s -> secs and filament_g -> grams. index.html is unchanged. The key stays on the server, never in the browser.

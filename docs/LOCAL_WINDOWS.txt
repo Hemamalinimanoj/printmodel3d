@@ -1,0 +1,10 @@
+PrintQuick  (website + Bambu Studio slicer in ONE project)
+
+1) Double-click start.bat   (first time it runs npm install; if Bambu Studio is not in C:\Program Files\Bambu Studio\ edit the path inside start.bat)
+2) Wait for:  PrintQuick slice server on :3000
+3) Open Chrome:  http://localhost:3000        <- the website, already connected to the slicer
+4) Upload STL, choose layer + infill (same as Bambu Studio). After 10-60 s the label shows "Print time (Bambu Studio)".
+
+Quick test without the website:  test.bat "C:\path\model.stl" 15
+Profiles (profiles\): Bambu built-in P1S 0.4 nozzle, 0.20 Standard, Bambu PLA Basic / ABS / PETG. Replace with your own exports if your printer differs.
+To put it online later: run this folder on a PC/VPS with an https address; the website then works at that address (no other change).

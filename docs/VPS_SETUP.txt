@@ -1,0 +1,29 @@
+VPS SETUP (Ubuntu 22.04 x86) - run each step, send me the error if one fails
+
+1) Basics
+   sudo apt update && sudo apt install -y xvfb nginx unzip curl
+   curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt install -y nodejs && sudo npm i -g pm2
+
+2) Bambu Studio (Linux AppImage from github.com/bambulab/BambuStudio/releases)
+   sudo mv Bambu_Studio*.AppImage /opt/Bambu_Studio.AppImage && sudo chmod +x /opt/Bambu_Studio.AppImage
+   printf '#!/bin/sh\nexec xvfb-run -a /opt/Bambu_Studio.AppImage --appimage-extract-and-run "$@"\n' | sudo tee /opt/bambu.sh && sudo chmod +x /opt/bambu.sh
+
+3) Project: upload this folder to /opt/printquick, then
+   cd /opt/printquick && npm install
+
+4) YOUR API KEY (you create it, nobody gives it): 
+   openssl rand -hex 24          <- copy the output, this is your API key
+   API_KEY=<that key> BAMBU_BIN=/opt/bambu.sh pm2 start server.js --name printquick && pm2 save && pm2 startup
+
+5) Test on the VPS:
+   curl -H "X-API-KEY: <key>" -F "file=@model.stl" -F layer=0.20 -F infill=15 -F mat=PLA http://localhost:3000/slice
+   (no key / wrong key -> 401 Invalid API key.  correct key -> {"ok":true,"secs":...,"grams":...})
+
+6) Domain + https: point slice.yourdomain.com to the VPS IP, then nginx site proxying to http://localhost:3000
+   with  client_max_body_size 100m;  proxy_read_timeout 300s;   then:  sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx
+
+7) Connect your PHP/MySQL website: upload php-proxy/slice-proxy.php to the website, put the VPS URL + the same key inside it,
+   and in index.html set  var SLICE_ENDPOINT = "slice-proxy.php";
+   (The key stays inside PHP on your server, never in the browser.)
+
+Simple alternative: skip step 7 and use the VPS itself as the website (open https://slice.yourdomain.com) - leave API_KEY unset; rate limit still protects it.

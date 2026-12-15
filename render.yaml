@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: printquick
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: SUPERSLICE_API_KEY
+        sync: false          # paste value in Render dashboard (not in git)
+      - key: ALLOW_ORIGIN
+        value: "*"
+      - key: RATE_PER_HOUR
+        value: 30
